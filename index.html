@@ -36,6 +36,14 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
 .date.checked{border-color:var(--primary);background:#eaf2ff;}
 .date input{width:28px;height:28px;accent-color:var(--primary);flex-shrink:0;pointer-events:none;}
 .date .label{flex:1;font-size:22px;font-weight:700;}
+.date .day-total{color:var(--ok);font-size:clamp(18px,5.6vw,24px);font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.date.locked{flex-wrap:wrap;}
+.date.locked .badge{margin-left:auto;}
+@media(max-width:400px){
+  .date{gap:7px;padding:12px 9px;}
+  .date .label{font-size:clamp(16px,5vw,20px);white-space:nowrap;}
+  .date input{width:23px;height:23px;margin:0;}
+}
 .date.checked .label{color:var(--primary-d);}
 .date.locked{background:#f3f4f6;cursor:default;}
 .date.locked .label{color:#8b95a3;}
@@ -190,6 +198,14 @@ function renderDates(data) {
   var dates = selectedJobId ? slotDates(selectedJobId,data.dates || []) : [];
   $('tools').style.display='none';
   if(!selectedJobId){box.appendChild(el('p','lead','先に勤務枠を選んでください。'));return;}
+  var amount = perDay(JOBS.find(function(j){return j.job_id===selectedJobId;}));
+  function addDate(row, ds) {
+    row.appendChild(el('span','label',dateLabel(ds)));
+    if (dates.indexOf(ds)<0 || amount==null || !Number.isFinite(amount)) return;
+    var price=el('strong','day-total',yen(amount));
+    price.setAttribute('aria-label','交通費込み '+yen(amount));
+    row.appendChild(price);
+  }
   var days = fortnight(Date.now());
   var later = dates.filter(function(d){return d>days[13];}).sort();
   var extra = el('details');
@@ -204,13 +220,13 @@ function renderDates(data) {
     if (!reason && dates.indexOf(ds)<0) reason = special && /^JOB00[12]$/.test(selectedJobId) ? '正月別枠' : '対象外';
     if (reason) {
       row.classList.add('locked');
-      row.appendChild(el('span', 'label', dateLabel(ds)));
+      addDate(row, ds);
       row.appendChild(el('span', 'badge ' + (st||''), reason));
       target.appendChild(row); return;
     }
     selectableDates.push(ds);
     var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = ds;
-    row.appendChild(cb); row.appendChild(el('span', 'label', dateLabel(ds)));
+    row.appendChild(cb); addDate(row, ds);
     row.addEventListener('click', function() { cb.checked = !cb.checked; row.classList.toggle('checked', cb.checked); hideErr(); refresh(); });
     target.appendChild(row);
   });
