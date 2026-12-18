@@ -74,7 +74,7 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
     <div class="step" id="step1">① お仕事</div>
     <div id="job-list"></div>
 
-    <div class="step">② 入れる日にち<small>（何日でもOK）</small></div>
+    <div class="step">② 入れる日にち<small>（今日から2週間）</small></div>
     <div class="tools" id="tools" style="display:none;"><button type="button" id="toggle-all">全部えらぶ</button></div>
     <div id="date-list"></div>
 
@@ -178,6 +178,10 @@ function selectJob(id) {
   hideErr(); refresh();
 }
 
+function fortnight(now) {
+  var start = Math.floor((now + 9*3600000)/86400000)*86400000;
+  return Array.from({length:14}, function(_,i){return new Date(start+i*86400000).toISOString().slice(0,10);});
+}
 function renderDates(data) {
   var box = $('date-list'); box.textContent = '';
   var status = data.dateStatus || {};
@@ -186,26 +190,37 @@ function renderDates(data) {
   var dates = selectedJobId ? slotDates(selectedJobId,data.dates || []) : [];
   $('tools').style.display='none';
   if(!selectedJobId){box.appendChild(el('p','lead','先に勤務枠を選んでください。'));return;}
-  if (dates.length === 0) { box.appendChild(el('p', 'lead', '今、応募できる日にちはありません。')); return; }
-  dates.forEach(function(ds) {
+  var days = fortnight(Date.now());
+  var later = dates.filter(function(d){return d>days[13];}).sort();
+  var extra = el('details');
+  if(later.length) extra.appendChild(el('summary','lead','先の募集日（閉じるとこの欄の選択を解除）'));
+  days.concat(later).forEach(function(ds) {
+    var target = ds>days[13] ? extra : box;
     var st = status[ds];
     var row = el('div', 'date');
     row.dataset.date = ds;
-    if (st && LABEL[st]) {
+    var special = ds >= '2026-12-30' && ds <= '2027-01-03';
+    var reason = st && LABEL[st];
+    if (!reason && dates.indexOf(ds)<0) reason = special && /^JOB00[12]$/.test(selectedJobId) ? '正月別枠' : '対象外';
+    if (reason) {
       row.classList.add('locked');
       row.appendChild(el('span', 'label', dateLabel(ds)));
-      row.appendChild(el('span', 'badge ' + st, LABEL[st]));
-      box.appendChild(row); return;
+      row.appendChild(el('span', 'badge ' + (st||''), reason));
+      target.appendChild(row); return;
     }
     selectableDates.push(ds);
     var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = ds;
     row.appendChild(cb); row.appendChild(el('span', 'label', dateLabel(ds)));
     row.addEventListener('click', function() { cb.checked = !cb.checked; row.classList.toggle('checked', cb.checked); hideErr(); refresh(); });
-    box.appendChild(row);
+    target.appendChild(row);
   });
+  if(later.length) {extra.addEventListener('toggle',function(){if(!extra.open) extra.querySelectorAll('.date.checked').forEach(function(r){r.classList.remove('checked');r.querySelector('input').checked=false;}); refresh();}); box.appendChild(extra);}
   $('tools').style.display = selectableDates.length > 1 ? 'flex' : 'none';
 }
 
+function visibleRows() {
+  return Array.prototype.filter.call(document.querySelectorAll('#date-list .date:not(.locked)'),function(row){var details=row.closest('details');return !details || details.open;});
+}
 function chosen() { return Array.prototype.map.call(document.querySelectorAll('#date-list input:checked'), function(c) { return c.value; }); }
 
 function refresh() {
@@ -218,12 +233,12 @@ function refresh() {
   sum.appendChild(document.createTextNode(ds.length + '日分'));
   if (pd != null) { sum.appendChild(document.createTextNode(' 合計目安 ')); sum.appendChild(el('b', null, yen(pd * ds.length))); }
   btn.disabled = false; btn.textContent = ds.length + '日分を応募する';
-  var all = $('toggle-all'); all.textContent = ds.length === selectableDates.length ? '全部はずす' : '全部えらぶ';
+  var all = $('toggle-all'); all.textContent = visibleRows().every(function(r){return r.querySelector('input').checked;}) ? '全部はずす' : '全部えらぶ';
 }
 
 $('toggle-all').addEventListener('click', function() {
-  var on = chosen().length !== selectableDates.length;
-  document.querySelectorAll('#date-list .date:not(.locked)').forEach(function(r) { r.querySelector('input').checked = on; r.classList.toggle('checked', on); });
+  var on = visibleRows().some(function(r){return !r.querySelector('input').checked;});
+  visibleRows().forEach(function(r) { r.querySelector('input').checked = on; r.classList.toggle('checked', on); });
   hideErr(); refresh();
 });
 
