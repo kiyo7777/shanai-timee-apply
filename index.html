@@ -25,8 +25,9 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
 .job input[type=radio]{width:24px;height:24px;margin-top:3px;accent-color:var(--primary);flex-shrink:0;}
 .job-name{font-size:21px;font-weight:800;overflow-wrap:anywhere;}
 .job-line{font-size:17px;margin-top:6px;}
-.job-pay{font-size:24px;font-weight:800;color:var(--ok);margin-top:4px;}
-.job-pay small{font-size:15px;font-weight:600;color:var(--sub);}
+.job-pay{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:clamp(30px,9vw,38px);line-height:1.3;font-weight:900;color:var(--ok);margin-top:4px;}
+.job-pay small{font-size:16px;font-weight:700;}
+.job-detail{font-size:15px;color:var(--sub);margin-top:3px;}
 
 /* 日にち */
 .tools{display:flex;justify-content:flex-end;margin-bottom:8px;}
@@ -45,7 +46,8 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
 /* 下の固定部分 */
 .bar{position:sticky;bottom:0;background:#fff;margin:16px -16px 0;padding:10px 16px max(env(safe-area-inset-bottom,0px),12px);border-top:1px solid var(--line);}
 .sum{font-size:16px;font-weight:700;text-align:center;min-height:24px;margin-bottom:8px;}
-.sum b{color:var(--ok);font-size:20px;}
+.sum b{color:var(--ok);font-size:clamp(26px,7.5vw,32px);font-weight:900;white-space:nowrap;}
+.sum:empty{display:none;}
 .btn{display:block;width:100%;padding:18px;background:var(--primary);color:#fff;border:none;border-radius:16px;font-size:20px;font-weight:800;box-shadow:0 4px 14px rgba(26,115,232,.3);}
 .btn:disabled{background:#aab4c2;box-shadow:none;}
 .err{display:none;color:#c5221f;background:#fdecea;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;margin-top:12px;}
@@ -116,11 +118,12 @@ function perDay(j) {
 function payHtml(j, node) {
   if (j.daily_wage == null) return;
   var t = Number(j.daily_transport || 0);
-  var pay = el('div', 'job-pay', (/^JOB00[56]$/.test(j.job_id) ? '1清掃 ' : '日当 ') + yen(j.daily_wage));
-  var small = el('small', null, t > 0 ? '　＋ 交通費 ' + yen(t) : '　（交通費なし）');
-  pay.appendChild(small);
+  var unit = /^JOB00[56]$/.test(j.job_id) ? '1清掃' : '日当';
+  var pay = el('div', 'job-pay');
+  pay.appendChild(el('small', null, t > 0 ? '交通費込み' : unit));
+  pay.appendChild(el('span', null, yen(perDay(j))));
   node.appendChild(pay);
-  if(t>0) node.appendChild(el('div','job-line','交通費込み '+yen(perDay(j))));
+  node.appendChild(el('div','job-detail',t > 0 ? unit + ' ' + yen(j.daily_wage) + ' ＋ 交通費 ' + yen(t) : '交通費なし'));
   if(/^JOB00[456]$/.test(j.job_id)) node.appendChild(el('div','job-line','12/30〜1/3限定'));
 }
 
@@ -213,7 +216,7 @@ function refresh() {
   var pd = perDay(j);
   sum.textContent = '';
   sum.appendChild(document.createTextNode(ds.length + '日分'));
-  if (pd != null) { sum.appendChild(document.createTextNode('　合計の目安 ')); sum.appendChild(el('b', null, yen(pd * ds.length))); }
+  if (pd != null) { sum.appendChild(document.createTextNode(' 合計目安 ')); sum.appendChild(el('b', null, yen(pd * ds.length))); }
   btn.disabled = false; btn.textContent = ds.length + '日分を応募する';
   var all = $('toggle-all'); all.textContent = ds.length === selectableDates.length ? '全部はずす' : '全部えらぶ';
 }
