@@ -116,10 +116,12 @@ function perDay(j) {
 function payHtml(j, node) {
   if (j.daily_wage == null) return;
   var t = Number(j.daily_transport || 0);
-  var pay = el('div', 'job-pay', '日当 ' + yen(j.daily_wage));
+  var pay = el('div', 'job-pay', (/^JOB00[56]$/.test(j.job_id) ? '1清掃 ' : '日当 ') + yen(j.daily_wage));
   var small = el('small', null, t > 0 ? '　＋ 交通費 ' + yen(t) : '　（交通費なし）');
   pay.appendChild(small);
   node.appendChild(pay);
+  if(t>0) node.appendChild(el('div','job-line','交通費込み '+yen(perDay(j))));
+  if(/^JOB00[456]$/.test(j.job_id)) node.appendChild(el('div','job-line','12/30〜1/3限定'));
 }
 
 function renderJobs() {
@@ -147,8 +149,28 @@ function renderJobs() {
   if (single) { selectJob(JOBS[0].job_id); }
 }
 
+var sourceData;
+function slotDates(id, dates) {
+  return dates.filter(function(d){
+    var holiday = d >= '2026-12-30' && d <= '2027-01-03';
+    if (/^JOB00[456]$/.test(id)) return holiday;
+    return !['JOB001','JOB002'].includes(id) || !holiday;
+  });
+}
+function displayJob(j) {
+  var id=j.job_id;
+  if(id==='JOB001' && +j.daily_wage===3150 && +j.daily_transport===150)
+    return Object.assign({},j,{daily_wage:3300,daily_transport:200});
+  if(id==='JOB002' && +j.daily_wage===3300 && +j.daily_transport===200)
+    return Object.assign({},j,{daily_wage:3450,daily_transport:250});
+  if(id==='JOB004' && Math.round(+j.daily_wage)===5500)
+    return Object.assign({},j,{daily_wage:5500});
+  return j;
+}
 function selectJob(id) {
   selectedJobId = id;
+  $('toggle-all').textContent='全部えらぶ';
+  renderDates(sourceData);
   JOBS.forEach(function(j) { var n = $('job-' + j.job_id); if (n && JOBS.length > 1) n.classList.toggle('selected', j.job_id === id); });
   hideErr(); refresh();
 }
@@ -158,7 +180,9 @@ function renderDates(data) {
   var status = data.dateStatus || {};
   var LABEL = { applied: '応募済み', approved: '確定' };
   selectableDates = [];
-  var dates = (data.dates || []).slice();
+  var dates = selectedJobId ? slotDates(selectedJobId,data.dates || []) : [];
+  $('tools').style.display='none';
+  if(!selectedJobId){box.appendChild(el('p','lead','先に勤務枠を選んでください。'));return;}
   if (dates.length === 0) { box.appendChild(el('p', 'lead', '今、応募できる日にちはありません。')); return; }
   dates.forEach(function(ds) {
     var st = status[ds];
@@ -202,6 +226,7 @@ $('toggle-all').addEventListener('click', function() {
 
 $('submit-btn').addEventListener('click', function() {
   var ds = chosen();
+  if (ds.length !== slotDates(selectedJobId,ds).length) return;
   if (!selectedJobId || ds.length === 0) return;
   var btn = $('submit-btn'); btn.disabled = true; btn.textContent = '送信中…'; hideErr();
   fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -223,7 +248,7 @@ $('submit-btn').addEventListener('click', function() {
     .catch(function() { refresh(); showErr('通信できませんでした。電波のよいところで、もう一度押してください。'); });
 });
 
-fetch(GAS_URL + '?page=apply_data&token=' + encodeURIComponent(TOKEN))
+fetch(GAS_URL + '?page=apply_data&token=' + encodeURIComponent(TOKEN), {cache:'no-store'})
   .then(function(r) { return r.json(); })
   .then(function(data) {
     if (!data.ok) { fatal('このリンクは使えません（期限切れかもしれません）。LINEの案内から、開き直してください。'); return; }
@@ -231,10 +256,13 @@ fetch(GAS_URL + '?page=apply_data&token=' + encodeURIComponent(TOKEN))
     $('form-area').style.display = 'block';
     if (data.staffName) $('greeting').textContent = data.staffName + ' さん、こんにちは';
     else $('greeting').style.display = 'none';
-    JOBS = data.jobs || [];
+    sourceData=data;
+    JOBS = (data.jobs || []).map(displayJob).filter(function(j){return slotDates(j.job_id,data.dates || []).length;});
+    if(!JOBS.length){fatal('このリンクで応募できる日程はありません。LINEで対象の募集リンクをご確認ください。');return;}
     renderJobs(); renderDates(data); refresh();
   })
   .catch(function() { fatal('読み込めませんでした。しばらくしてから、もう一度開いてください。'); });
 </script>
 </body>
 </html>
+
