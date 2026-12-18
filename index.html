@@ -69,6 +69,12 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
 #result h2{font-size:25px;color:var(--ok);margin:6px 0 10px;}
 #result p{font-size:17px;color:#3a4453;}
 #result .done{background:#e8f5e9;color:#1e6b34;border-radius:12px;padding:12px;margin-top:10px;font-size:20px;font-weight:800;}
+.winter-date{font-weight:800;font-size:21px;color:#954500;margin:22px 0 3px}
+.winter-help{font-size:14px;color:#644420;margin-bottom:8px}
+.winter-row{background:#fffaf0;border-color:#efd6aa;gap:8px;padding:12px 10px;}
+.winter-row .label{font-size:clamp(14px,4vw,18px);white-space:nowrap}
+.winter-row .day-total{font-size:clamp(16px,5vw,22px)}
+label.date input{pointer-events:auto}
 </style>
 </head>
 <body>
@@ -84,7 +90,7 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
     <div class="step" id="step1">① お仕事</div>
     <div id="job-list"></div>
 
-    <div class="step">② 入れる日にち<small>（今日から2週間）</small></div>
+    <div class="step">② 入れる日にち<small id="period-label">（今日から2週間）</small></div>
     <div class="tools" id="tools" style="display:none;"><button type="button" id="toggle-all">全部えらぶ</button></div>
     <div id="date-list"></div>
 
@@ -101,7 +107,7 @@ h1{font-size:25px;font-weight:800;color:var(--primary);}
     <h2>応募を受け付けました</h2>
     <p>確定したら、LINEでお知らせします。<br>この画面は閉じて大丈夫です。</p>
     <div id="result-dates"></div>
-    <p style="margin-top:18px;font-size:15px;color:#5f6b7c;">ほかの枠にも応募する場合は、LINEの案内にある別のリンクを開いてください。</p>
+    <p style="margin-top:18px;font-size:15px;color:#5f6b7c;">応募状況はLINEで「確認」と送ると確認できます。</p>
   </div>
 </div>
 
@@ -247,6 +253,85 @@ function renderDates(data) {
 function visibleRows() {
   return Array.prototype.filter.call(document.querySelectorAll('#date-list .date:not(.locked)'),function(row){var details=row.closest('details');return !details || details.open;});
 }
+var winterRows=[], sending=false;
+function winterForm(data) {
+  var box=$('date-list'), j=data.jobs[0];
+  if(j) {
+    JOBS=[j]; selectedJobId=j.job_id;
+    var info=el('div','job single selected');
+    info.appendChild(el('div','job-name',j.title+'（通常）'));
+    info.appendChild(el('div','job-line',j.start_time+'〜'+j.end_time));
+    payHtml(j,info); $('job-list').appendChild(info);
+  }
+  $('step1').textContent='① 通常の勤務';
+  $('period-label').textContent='（1月12日まで）';
+  $('tools').style.display='flex';
+  $('toggle-all').textContent='通常日を全部えらぶ';
+  var last='';
+  data.winter.forEach(function(slot){
+    var special=/^JOB00[456]$/.test(slot.id), night=/^JOB00[56]$/.test(slot.id);
+    if (special && slot.date!==last) {
+      box.appendChild(el('div','winter-date',dateLabel(slot.date)+'　正月'));
+      box.appendChild(el('div','winter-help','昼と夜は併用可・夜はどちらか1枠'));
+    }
+    last=slot.date;
+    var row=el('label','date'+(special?' winter-row':''));
+    var cb=el('input');cb.type='checkbox';cb.disabled=!!slot.status;
+    cb.setAttribute('aria-label',dateLabel(slot.date)+' '+slot.start+'〜'+slot.end+' '+yen(slot.total));
+    row.appendChild(cb);
+    row.appendChild(el('span','label',special?slot.start+'〜'+slot.end:dateLabel(slot.date)));
+    row.appendChild(el('strong','day-total',yen(slot.total)));
+    if(slot.status){
+      row.classList.add('locked');
+      row.appendChild(el('span','badge',({applied:'応募済み',approved:'確定',overlap:'別枠選択済み'})[slot.status]));
+    }
+    var entry={slot:slot,cb:cb,row:row,special:special,night:night};
+    winterRows.push(entry);
+    cb.addEventListener('change',function(){
+      if(night && cb.checked) winterRows.forEach(function(x){if(x!==entry && x.night && x.slot.date===slot.date)x.cb.checked=false;});
+      hideErr();winterSum();
+    });
+    box.appendChild(row);
+  });
+  winterSum();
+}
+function winterSum(){
+  var chosen=[], total=0, regular=[];
+  winterRows.forEach(function(x){
+    x.row.classList.toggle('checked',x.cb.checked);
+    if(!x.special && !x.slot.status)regular.push(x);
+    if(x.cb.checked){chosen.push(x.slot);total+=x.slot.total;}
+  });
+  $('tools').style.display=regular.length?'flex':'none';
+  $('toggle-all').textContent=regular.every(function(x){return x.cb.checked;})?'通常日を全部はずす':'通常日を全部えらぶ';
+  $('sum').textContent='';
+  if(chosen.length){
+    $('sum').appendChild(document.createTextNode(chosen.length+'枠 合計 '));
+    $('sum').appendChild(el('b',null,yen(total)));
+  }
+  $('submit-btn').disabled=sending||!chosen.length;
+  $('submit-btn').textContent=sending?'送信中…':chosen.length?chosen.length+'枠を応募する':'日にちを選んでください';
+  return chosen;
+}
+function sendWinter(){
+  if(sending)return;
+  var items=winterSum();if(!items.length)return;
+  sending=true;hideErr();winterSum();$('toggle-all').disabled=true;
+  winterRows.forEach(function(x){x.cb.disabled=true;});
+  fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({
+    action:'apply',token:TOKEN,items:items.map(function(s){return {id:s.id,date:s.date,total:s.total};})
+  })}).then(function(r){return r.json();}).then(function(r){
+    if(!r.ok)throw Error(r.msg||'受付できませんでした。');
+    $('form-area').style.display='none';
+    r.added.forEach(function(s){$('result-dates').appendChild(el('div','done',dateLabel(s.date)+' '+s.start+'〜'+s.end+' '+yen(s.total)));});
+    if(r.skipped)$('result-dates').appendChild(el('p',null,r.skipped+'枠は今回の受付対象外です。応募状況をご確認ください。'));
+    $('result').style.display='block';window.scrollTo(0,0);
+  }).catch(function(err){
+    sending=false;$('toggle-all').disabled=false;winterRows.forEach(function(x){x.cb.disabled=!!x.slot.status;});
+    winterSum();showErr(err.message+' 受付状況はLINEで「確認」と送ってください。');
+  });
+}
+
 function chosen() { return Array.prototype.map.call(document.querySelectorAll('#date-list input:checked'), function(c) { return c.value; }); }
 
 function refresh() {
@@ -263,12 +348,18 @@ function refresh() {
 }
 
 $('toggle-all').addEventListener('click', function() {
+  if(sourceData.winter){
+    var regular=winterRows.filter(function(x){return !x.special&&!x.cb.disabled;});
+    var choose=regular.some(function(x){return !x.cb.checked;});
+    regular.forEach(function(x){x.cb.checked=choose;});winterSum();return;
+  }
   var on = visibleRows().some(function(r){return !r.querySelector('input').checked;});
   visibleRows().forEach(function(r) { r.querySelector('input').checked = on; r.classList.toggle('checked', on); });
   hideErr(); refresh();
 });
 
 $('submit-btn').addEventListener('click', function() {
+  if(sourceData.winter){sendWinter();return;}
   var ds = chosen();
   if (ds.length !== slotDates(selectedJobId,ds).length) return;
   if (!selectedJobId || ds.length === 0) return;
@@ -302,6 +393,7 @@ fetch(GAS_URL + '?page=apply_data&token=' + encodeURIComponent(TOKEN), {cache:'n
     else $('greeting').style.display = 'none';
     sourceData=data;
     if(data.missingJob){fatal('勤務区分が未登録です。LINEで管理者にお知らせください。');return;}
+    if(data.winter && data.winter.length){winterForm(data);return;}
     JOBS = (data.jobs || []).map(displayJob).filter(function(j){return slotDates(j.job_id,data.dates || []).length;});
     if(!JOBS.length){fatal('このリンクで応募できる日程はありません。LINEで対象の募集リンクをご確認ください。');return;}
     renderJobs(); renderDates(data); refresh();
