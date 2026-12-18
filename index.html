@@ -2,317 +2,239 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>シフト応募</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
-:root{
-  --primary:#1a73e8;
-  --primary-d:#1557b0;
-  --bg:#eef2f8;
-  --ink:#1f2733;
-  --sub:#7a869a;
-  --line:#e3e8f0;
-}
-body{
-  font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans',sans-serif;
-  background:var(--bg);color:var(--ink);
-  -webkit-text-size-adjust:100%;
-  display:flex;flex-direction:column;
-  min-height:100dvh;
-  padding:10px 10px 0;
-  padding-top:max(env(safe-area-inset-top,0px),10px);
-}
-.card{
-  background:#fff;border-radius:20px;box-shadow:0 4px 20px rgba(20,40,80,.08);
-  padding:22px 18px max(env(safe-area-inset-bottom,0px),16px);
-  width:100%;margin:0;
-  display:flex;flex-direction:column;flex:1;
-}
-h1{font-size:26px;font-weight:800;color:var(--primary);margin-bottom:6px;letter-spacing:.02em;}
-.greeting{font-size:17px;font-weight:600;color:#3a4453;margin-bottom:6px;}
-.sub{color:var(--sub);font-size:15px;line-height:1.5;margin-bottom:24px;}
+:root{--primary:#1a73e8;--primary-d:#1557b0;--bg:#eef2f8;--ink:#1f2733;--sub:#5f6b7c;--line:#d9e0ea;--ok:#16794a;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic',sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;
+  min-height:100dvh;padding:10px 10px 0;padding-top:max(env(safe-area-inset-top,0px),10px);line-height:1.5;}
+.card{background:#fff;border-radius:20px;box-shadow:0 4px 20px rgba(20,40,80,.08);padding:22px 16px 12px;width:100%;max-width:560px;margin:0 auto;}
+h1{font-size:25px;font-weight:800;color:var(--primary);}
+.greeting{font-size:17px;font-weight:700;margin-top:6px;}
+.lead{font-size:16px;color:var(--sub);margin:8px 0 20px;}
+.step{font-size:18px;font-weight:800;margin:22px 0 10px;padding-left:10px;border-left:5px solid var(--primary);}
+.step small{font-size:14px;font-weight:600;color:var(--sub);margin-left:6px;}
 
-.step-label{
-  font-size:16px;font-weight:800;color:#2a3340;
-  margin-bottom:14px;line-height:1.3;
-  padding-left:10px;border-left:4px solid var(--primary);
-}
+/* お仕事カード */
+.job{display:block;border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;}
+.job.selected{border-color:var(--primary);background:#eaf2ff;}
+.job.single{cursor:default;border-color:var(--primary);background:#eaf2ff;}
+.job .row{display:flex;gap:12px;align-items:flex-start;}
+.job input[type=radio]{width:24px;height:24px;margin-top:3px;accent-color:var(--primary);flex-shrink:0;}
+.job-name{font-size:21px;font-weight:800;overflow-wrap:anywhere;}
+.job-line{font-size:17px;margin-top:6px;}
+.job-pay{font-size:24px;font-weight:800;color:var(--ok);margin-top:4px;}
+.job-pay small{font-size:15px;font-weight:600;color:var(--sub);}
 
-/* 職種 */
-.job-item{
-  display:flex;align-items:flex-start;gap:14px;
-  padding:18px;
-  border:2px solid var(--line);border-radius:16px;margin-bottom:12px;
-  cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s;
-}
-.job-item:active{background:#f0f5ff;}
-.job-item.selected{border-color:var(--primary);background:#e8f0fe;box-shadow:0 2px 10px rgba(26,115,232,.12);}
-.job-item input[type=radio]{margin-top:2px;width:24px;height:24px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;}
-.job-item>div{flex:1;min-width:0;}
-.job-name{font-size:19px;font-weight:800;color:var(--ink);overflow-wrap:anywhere;}
-.job-detail{font-size:15px;color:#5b6675;margin-top:6px;line-height:1.6;overflow-wrap:anywhere;}
+/* 日にち */
+.tools{display:flex;justify-content:flex-end;margin-bottom:8px;}
+.tools button{font-size:15px;font-weight:700;color:var(--primary);background:#fff;border:2px solid var(--primary);border-radius:20px;padding:6px 14px;}
+.date{display:flex;align-items:center;gap:14px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;min-height:64px;margin-bottom:10px;cursor:pointer;}
+.date.checked{border-color:var(--primary);background:#eaf2ff;}
+.date input{width:28px;height:28px;accent-color:var(--primary);flex-shrink:0;pointer-events:none;}
+.date .label{flex:1;font-size:22px;font-weight:700;}
+.date.checked .label{color:var(--primary-d);}
+.date.locked{background:#f3f4f6;cursor:default;}
+.date.locked .label{color:#8b95a3;}
+.badge{font-size:14px;font-weight:800;padding:4px 12px;border-radius:20px;}
+.badge.applied{color:#8a4b00;background:#fff0d6;}
+.badge.approved{color:#166534;background:#dcfce7;}
 
-/* 日程 */
-#date-section{transition:opacity .2s;margin-top:28px;}
-#date-section.disabled{opacity:.35;pointer-events:none;}
-.date-item{
-  display:flex;align-items:center;gap:16px;
-  padding:16px 18px;min-height:62px;
-  border:2px solid var(--line);border-radius:14px;margin-bottom:10px;
-  cursor:pointer;transition:background .12s,border-color .12s;
-}
-.date-item:active{background:#f4f7fb;}
-.date-item.checked{background:#e8f0fe;border-color:var(--primary);}
-.date-item input[type=checkbox]{width:26px;height:26px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;}
-.date-item .date-label{flex:1;min-width:0;font-size:21px;font-weight:600;overflow-wrap:anywhere;}
-.date-item.checked .date-label{color:var(--primary-d);font-weight:800;}
-.date-item.status-locked{cursor:default;background:#f5f6f8;}
-.date-item.status-locked .date-label{color:#8b95a3;}
-.status-badge{font-size:13px;font-weight:800;padding:4px 10px;border-radius:20px;flex-shrink:0;}
-.status-badge.applied{color:#a15c00;background:#fff2df;}
-.status-badge.approved{color:#166534;background:#dcfce7;}
-/* 募集中バッジ */
-.date-info{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
-.tag-recruit{font-size:12px;font-weight:800;color:#fff;background:#1a73e8;border-radius:20px;padding:2px 9px;white-space:nowrap;}
+/* 下の固定部分 */
+.bar{position:sticky;bottom:0;background:#fff;margin:16px -16px 0;padding:10px 16px max(env(safe-area-inset-bottom,0px),12px);border-top:1px solid var(--line);}
+.sum{font-size:16px;font-weight:700;text-align:center;min-height:24px;margin-bottom:8px;}
+.sum b{color:var(--ok);font-size:20px;}
+.btn{display:block;width:100%;padding:18px;background:var(--primary);color:#fff;border:none;border-radius:16px;font-size:20px;font-weight:800;box-shadow:0 4px 14px rgba(26,115,232,.3);}
+.btn:disabled{background:#aab4c2;box-shadow:none;}
+.err{display:none;color:#c5221f;background:#fdecea;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;margin-top:12px;}
 
-.err{color:#d93025;font-size:15px;font-weight:600;margin:12px 0;display:none;}
-
-.btn{
-  display:block;width:100%;
-  padding:18px;
-  background:var(--primary);color:#fff;border:none;
-  border-radius:16px;font-size:19px;font-weight:800;cursor:pointer;
-  box-shadow:0 4px 14px rgba(26,115,232,.3);
-  transition:background .12s,transform .08s;
-  position:sticky;
-  bottom:max(env(safe-area-inset-bottom,0px),12px);
-  margin-top:16px;
-}
-.btn:active{background:var(--primary-d);transform:scale(.99);}
-.btn:disabled{background:#aab4c2;box-shadow:none;cursor:default;}
-
-/* 完了 */
-#result{display:none;text-align:center;padding:48px 20px;}
-#result h2{font-size:26px;color:#16a34a;margin-bottom:14px;font-weight:800;}
-#result p{color:#4a5563;font-size:16px;line-height:1.7;}
-
-/* 読み込み中・エラー */
-#loading{padding:48px 20px;text-align:center;color:var(--sub);font-size:16px;}
+#loading,#fatal{padding:40px 12px;text-align:center;font-size:17px;color:var(--sub);}
+#fatal{display:none;color:#c5221f;font-weight:700;}
+#result{display:none;text-align:center;padding:30px 8px 24px;}
+#result .mark{font-size:54px;}
+#result h2{font-size:25px;color:var(--ok);margin:6px 0 10px;}
+#result p{font-size:17px;color:#3a4453;}
+#result .done{background:#e8f5e9;color:#1e6b34;border-radius:12px;padding:12px;margin-top:10px;font-size:20px;font-weight:800;}
 </style>
 </head>
 <body>
 <div class="card">
   <div id="loading">読み込み中…</div>
+  <div id="fatal"></div>
 
   <div id="form-area" style="display:none;">
-    <h1>&#x1F4C5; シフト応募</h1>
-    <p id="greeting" class="greeting" style="display:none;"></p>
-    <p class="sub">職種を選んでから、希望の日程を選んでください<br>今日から30日間の日程から選べます（青い「募集中」は募集のお知らせを出している日です）</p>
+    <h1>シフト応募</h1>
+    <p id="greeting" class="greeting"></p>
+    <p class="lead">お仕事の内容を確認して、入れる日にちをタップしてください。</p>
 
-    <div class="step-label">① 職種を選択</div>
+    <div class="step" id="step1">① お仕事</div>
     <div id="job-list"></div>
 
-    <div id="date-section" class="disabled">
-      <div class="step-label">② 希望日を選択（複数可）</div>
-      <div id="date-list"></div>
-    </div>
+    <div class="step">② 入れる日にち<small>（何日でもOK）</small></div>
+    <div class="tools" id="tools" style="display:none;"><button type="button" id="toggle-all">全部えらぶ</button></div>
+    <div id="date-list"></div>
 
     <div class="err" id="err-msg"></div>
+
+    <div class="bar">
+      <div class="sum" id="sum"></div>
+      <button class="btn" id="submit-btn" type="button" disabled>日にちを選んでください</button>
+    </div>
   </div>
 
   <div id="result">
-    <h2>&#x2705; 応募完了！</h2>
-    <p>以下の日程で応募を受け付けました。<br>確定後にLINEでご連絡します。</p>
-    <div id="result-dates" style="margin-top:16px;"></div>
+    <div class="mark">✅</div>
+    <h2>応募を受け付けました</h2>
+    <p>確定したら、LINEでお知らせします。<br>この画面は閉じて大丈夫です。</p>
+    <div id="result-dates"></div>
+    <p style="margin-top:18px;font-size:15px;color:#5f6b7c;">ほかの枠にも応募する場合は、LINEの案内にある別のリンクを開いてください。</p>
   </div>
-
-  <button class="btn" id="submit-btn" onclick="submitApply()" disabled style="display:none;">応募する</button>
 </div>
 
 <script>
-// GAS Web App（doGet/doPostのJSON API）を呼び出す。HTML自体はGASのiframe配信を
-// 経由しないため、実機での画面幅の問題を回避できる。
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbxl-UCiJKoeUZJXOzCkrUujzNvs_jf2hKYnZp7xohIvYipNYD-w_Bznqy-t2w9ldUXJAg/exec';
 var TOKEN = new URLSearchParams(location.search).get('token') || '';
-var JOBS = [];
-var RECRUIT_JOB_ID = '';
-var selectedDates = [];
-var selectedJobId = '';
+var DOW = ['日','月','火','水','木','金','土'];
+var JOBS = [], selectedJobId = '', selectableDates = [];
 
-function showErr(msg) {
-  var el = document.getElementById('err-msg');
-  el.textContent = msg; el.style.display = 'block';
+function $(id) { return document.getElementById(id); }
+function yen(n) { return Number(n || 0).toLocaleString() + '円'; }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function dateLabel(ds) { var p = ds.split('-').map(Number); var d = new Date(p[0], p[1]-1, p[2]); return p[1] + '/' + p[2] + '（' + DOW[d.getDay()] + '）'; }
+function showErr(msg) { var e = $('err-msg'); e.textContent = msg; e.style.display = 'block'; }
+function hideErr() { $('err-msg').style.display = 'none'; }
+function fatal(msg) { $('loading').style.display = 'none'; $('form-area').style.display = 'none'; var f = $('fatal'); f.textContent = msg; f.style.display = 'block'; }
+
+// 1日あたりの金額（日当＋交通費）。サーバーが計算した値を使う（給与改定も反映済み）
+function perDay(j) {
+  if (!j) return null;
+  if (j.daily_wage == null) return null;
+  return Number(j.daily_wage) + Number(j.daily_transport || 0);
 }
-function hideErr() { document.getElementById('err-msg').style.display = 'none'; }
+function payHtml(j, node) {
+  if (j.daily_wage == null) return;
+  var t = Number(j.daily_transport || 0);
+  var pay = el('div', 'job-pay', '日当 ' + yen(j.daily_wage));
+  var small = el('small', null, t > 0 ? '　＋ 交通費 ' + yen(t) : '　（交通費なし）');
+  pay.appendChild(small);
+  node.appendChild(pay);
+}
+
+function renderJobs() {
+  var box = $('job-list');
+  box.textContent = '';
+  var single = JOBS.length === 1;
+  if (single) $('step1').textContent = '① お仕事の内容';
+  JOBS.forEach(function(j) {
+    var wrap = el('label', 'job' + (single ? ' single' : ''));
+    wrap.id = 'job-' + j.job_id;
+    var row = el('div', 'row');
+    var radio = document.createElement('input');
+    radio.type = 'radio'; radio.name = 'job'; radio.value = j.job_id;
+    if (single) radio.style.display = 'none';
+    radio.addEventListener('change', function() { selectJob(j.job_id); });
+    var info = el('div');
+    info.style.flex = '1'; info.style.minWidth = '0';
+    info.appendChild(el('div', 'job-name', j.title));
+    info.appendChild(el('div', 'job-line', '⏰ ' + j.start_time + '〜' + j.end_time));
+    payHtml(j, info);
+    row.appendChild(radio); row.appendChild(info);
+    wrap.appendChild(row);
+    box.appendChild(wrap);
+  });
+  if (single) { selectJob(JOBS[0].job_id); }
+}
+
+function selectJob(id) {
+  selectedJobId = id;
+  JOBS.forEach(function(j) { var n = $('job-' + j.job_id); if (n && JOBS.length > 1) n.classList.toggle('selected', j.job_id === id); });
+  hideErr(); refresh();
+}
+
+function renderDates(data) {
+  var box = $('date-list'); box.textContent = '';
+  var status = data.dateStatus || {};
+  var LABEL = { applied: '応募済み', approved: '確定' };
+  selectableDates = [];
+  var dates = (data.dates || []).slice();
+  if (dates.length === 0) { box.appendChild(el('p', 'lead', '今、応募できる日にちはありません。')); return; }
+  dates.forEach(function(ds) {
+    var st = status[ds];
+    var row = el('div', 'date');
+    row.dataset.date = ds;
+    if (st && LABEL[st]) {
+      row.classList.add('locked');
+      row.appendChild(el('span', 'label', dateLabel(ds)));
+      row.appendChild(el('span', 'badge ' + st, LABEL[st]));
+      box.appendChild(row); return;
+    }
+    selectableDates.push(ds);
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = ds;
+    row.appendChild(cb); row.appendChild(el('span', 'label', dateLabel(ds)));
+    row.addEventListener('click', function() { cb.checked = !cb.checked; row.classList.toggle('checked', cb.checked); hideErr(); refresh(); });
+    box.appendChild(row);
+  });
+  $('tools').style.display = selectableDates.length > 1 ? 'flex' : 'none';
+}
+
+function chosen() { return Array.prototype.map.call(document.querySelectorAll('#date-list input:checked'), function(c) { return c.value; }); }
+
+function refresh() {
+  var ds = chosen(), btn = $('submit-btn'), sum = $('sum');
+  var j = JOBS.filter(function(x) { return x.job_id === selectedJobId; })[0];
+  if (!selectedJobId) { sum.textContent = ''; btn.disabled = true; btn.textContent = 'お仕事を選んでください'; return; }
+  if (ds.length === 0) { sum.textContent = ''; btn.disabled = true; btn.textContent = '日にちを選んでください'; return; }
+  var pd = perDay(j);
+  sum.textContent = '';
+  sum.appendChild(document.createTextNode(ds.length + '日分'));
+  if (pd != null) { sum.appendChild(document.createTextNode('　合計の目安 ')); sum.appendChild(el('b', null, yen(pd * ds.length))); }
+  btn.disabled = false; btn.textContent = ds.length + '日分を応募する';
+  var all = $('toggle-all'); all.textContent = ds.length === selectableDates.length ? '全部はずす' : '全部えらぶ';
+}
+
+$('toggle-all').addEventListener('click', function() {
+  var on = chosen().length !== selectableDates.length;
+  document.querySelectorAll('#date-list .date:not(.locked)').forEach(function(r) { r.querySelector('input').checked = on; r.classList.toggle('checked', on); });
+  hideErr(); refresh();
+});
+
+$('submit-btn').addEventListener('click', function() {
+  var ds = chosen();
+  if (!selectedJobId || ds.length === 0) return;
+  var btn = $('submit-btn'); btn.disabled = true; btn.textContent = '送信中…'; hideErr();
+  fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'apply', token: TOKEN, dates: ds, job_id: selectedJobId }) })
+    .then(function(r) { return r.json(); })
+    .then(function(r) {
+      if (!r.ok) {
+        refresh();
+        showErr(r.msg || '応募できませんでした。LINEの案内から、もう一度リンクを開いてください。');
+        return;
+      }
+      if (!r.added || r.added.length === 0) { refresh(); showErr('選んだ日にちは、すでに応募済みです。'); return; }
+      $('form-area').style.display = 'none';
+      var out = $('result-dates'); out.textContent = '';
+      r.added.forEach(function(d) { out.appendChild(el('div', 'done', dateLabel(d))); });
+      $('result').style.display = 'block';
+      window.scrollTo(0, 0);
+    })
+    .catch(function() { refresh(); showErr('通信できませんでした。電波のよいところで、もう一度押してください。'); });
+});
 
 fetch(GAS_URL + '?page=apply_data&token=' + encodeURIComponent(TOKEN))
   .then(function(r) { return r.json(); })
   .then(function(data) {
-    document.getElementById('loading').style.display = 'none';
-    if (!data.ok) {
-      document.getElementById('loading').style.display = 'block';
-      document.getElementById('loading').textContent = data.msg || 'リンクが無効です。LINEから開き直してください。';
-      return;
-    }
-    document.getElementById('form-area').style.display = 'block';
-    document.getElementById('submit-btn').style.display = 'block';
-    init(data);
+    if (!data.ok) { fatal('このリンクは使えません（期限切れかもしれません）。LINEの案内から、開き直してください。'); return; }
+    $('loading').style.display = 'none';
+    $('form-area').style.display = 'block';
+    if (data.staffName) $('greeting').textContent = data.staffName + ' さん、こんにちは';
+    else $('greeting').style.display = 'none';
+    JOBS = data.jobs || [];
+    renderJobs(); renderDates(data); refresh();
   })
-  .catch(function() {
-    document.getElementById('loading').textContent = '読み込みに失敗しました。時間をおいて開き直してください。';
-  });
-
-function init(data) {
-  JOBS = data.jobs || [];
-  RECRUIT_JOB_ID = data.jobId || '';
-
-  if (data.staffName) {
-    var g = document.getElementById('greeting');
-    g.textContent = data.staffName + ' さん、ご確認ください 👋';
-    g.style.display = 'block';
-  }
-
-  var jobHtml = JOBS.map(function(j) {
-    return '<label class="job-item" id="jlabel-' + j.job_id + '">' +
-      '<input type="radio" name="job_sel" value="' + j.job_id + '" onchange="onJobSelect(\'' + j.job_id + '\')">' +
-      '<div>' +
-        '<div class="job-name">' + j.title + '</div>' +
-        '<div class="job-detail">&#x23F0; ' + j.start_time + '&#xFF5E;' + j.end_time +
-          '&#x3000;&#x1F4B4; &#xA5;' + Number(j.wage).toLocaleString() + '&#xFF08;&#x4EA4;&#x901A;&#x8CBB; &#xA5;' + j.transport + '&#xFF09;</div>' +
-      '</div></label>';
-  }).join('');
-  document.getElementById('job-list').innerHTML = jobHtml || '<p style="color:#888;font-size:14px;">&#x8077;&#x7A2E;&#x60C5;&#x5831;&#x304C;&#x3042;&#x308A;&#x307E;&#x305B;&#x3093;</p>';
-
-  var now = new Date();
-  var DOW = ['日','月','火','水','木','金','土'];
-  var dateList = document.getElementById('date-list');
-  var renderDates = [];
-  if (Array.isArray(data.dates) && data.dates.length) {
-    renderDates = data.dates.slice();
-  } else {
-    for (var i = 0; i < 14; i++) {
-      var d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-      renderDates.push(d0.getFullYear() + '-' + String(d0.getMonth()+1).padStart(2,'0') + '-' + String(d0.getDate()).padStart(2,'0'));
-    }
-  }
-  var dateStatus = data.dateStatus || {};
-  var STATUS_LABEL = { applied: '応募中', approved: '確定' };
-  // 募集のお知らせを出している日
-  var recruitSet = {};
-  (data.recruitDates || []).forEach(function(x) { recruitSet[x] = true; });
-  function infoHtml(ds) {
-    return recruitSet[ds] ? '<span class="date-info"><span class="tag-recruit">募集中</span></span>' : '';
-  }
-  renderDates.forEach(function(ds) {
-    var parts = ds.split('-').map(Number);
-    var d = new Date(parts[0], parts[1]-1, parts[2]);
-    var normalizedDs = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    var label = (d.getMonth()+1) + '/' + d.getDate() + '（' + DOW[d.getDay()] + '）';
-    var status = dateStatus[normalizedDs];
-    var item = document.createElement('div');
-    item.className = 'date-item';
-    item.dataset.date = normalizedDs;
-
-    if (status && STATUS_LABEL[status]) {
-      // 応募済み・確定済みの日程は選択できないようにし、状態バッジを表示する
-      item.classList.add('status-locked');
-      item.innerHTML = '<span class="date-label" style="color:#8b95a3;">'+label+'</span>' +
-        '<span class="status-badge ' + status + '">' + STATUS_LABEL[status] + '</span>' + infoHtml(normalizedDs);
-      dateList.appendChild(item);
-      return;
-    }
-
-    item.innerHTML = '<input type="checkbox" id="cb-'+normalizedDs+'" value="'+normalizedDs+'"> <label for="cb-'+normalizedDs+'" class="date-label">'+label+'</label>' + infoHtml(normalizedDs);
-    item.onclick = function(e) {
-      if (e.target.tagName === 'INPUT') return;
-      var cb = this.querySelector('input[type=checkbox]');
-      cb.checked = !cb.checked;
-      this.classList.toggle('checked', cb.checked);
-      updateSelectedDates();
-    };
-    item.querySelector('input').addEventListener('change', function() {
-      this.closest('.date-item').classList.toggle('checked', this.checked);
-      updateSelectedDates();
-    });
-    dateList.appendChild(item);
-  });
-
-  if (JOBS.length === 1) {
-    var sl = document.querySelector('.step-label');
-    if (sl) sl.textContent = '① お仕事';
-    var radio0 = document.querySelector('#job-list input[type=radio]');
-    if (radio0) radio0.style.display = 'none';
-  }
-
-  if (RECRUIT_JOB_ID) {
-    var autoJob = document.querySelector('input[name=job_sel][value="' + RECRUIT_JOB_ID + '"]');
-    if (autoJob) { autoJob.checked = true; onJobSelect(RECRUIT_JOB_ID); }
-  }
-}
-
-function onJobSelect(jobId) {
-  selectedJobId = jobId;
-  JOBS.forEach(function(j) {
-    var lbl = document.getElementById('jlabel-' + j.job_id);
-    if (lbl) lbl.classList.toggle('selected', j.job_id === jobId);
-  });
-  document.getElementById('date-section').classList.remove('disabled');
-  hideErr();
-  updateSelectedDates();
-}
-
-function updateSelectedDates() {
-  selectedDates = [];
-  document.querySelectorAll('.date-item input:checked').forEach(function(cb) {
-    selectedDates.push(cb.value);
-  });
-  document.getElementById('submit-btn').disabled = !(selectedJobId && selectedDates.length > 0);
-}
-
-function submitApply() {
-  if (!selectedJobId) { showErr('まず職種を選んでください'); return; }
-  if (selectedDates.length === 0) { showErr('日程を選んでください'); return; }
-  hideErr();
-  var btn = document.getElementById('submit-btn');
-  btn.disabled = true; btn.textContent = '送信中…';
-
-  // GASのCORSプリフライトを避けるため text/plain で送る（サーバー側はJSON.parseするだけなので問題ない）
-  fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action: 'apply', token: TOKEN, dates: selectedDates, job_id: selectedJobId }),
-  })
-    .then(function(r) { return r.json(); })
-    .then(function(r) {
-      if (!r.ok) {
-        btn.disabled = false; btn.textContent = '応募する';
-        showErr(r.msg || '応募を受け付けられませんでした。お手数ですが、LINEから応募フォームを開き直してください。');
-        return;
-      }
-      if (!r.added || r.added.length === 0) {
-        btn.disabled = false; btn.textContent = '応募する';
-        showErr('選んだ日程はすでに応募済みです。');
-        return;
-      }
-      var DOW = ['日','月','火','水','木','金','土'];
-      var dateLabels = (r.added || selectedDates).map(function(ds) {
-        var parts = ds.split('-').map(Number);
-        var d = new Date(parts[0], parts[1]-1, parts[2]);
-        return parts[1]+'/'+parts[2]+'（'+DOW[d.getDay()]+'）';
-      });
-      document.getElementById('form-area').style.display = 'none';
-      document.getElementById('submit-btn').style.display = 'none';
-      document.getElementById('result').style.display = 'block';
-      document.getElementById('result-dates').innerHTML = dateLabels.map(function(l) {
-        return '<div style="background:#e8f5e9;border-radius:8px;padding:10px 14px;margin-top:10px;color:#2e7d32;font-size:16px;font-weight:700;">'+l+'</div>';
-      }).join('');
-    })
-    .catch(function(err) {
-      btn.disabled = false; btn.textContent = '応募する';
-      showErr('エラーが発生しました: ' + err.message);
-    });
-}
+  .catch(function() { fatal('読み込めませんでした。しばらくしてから、もう一度開いてください。'); });
 </script>
 </body>
 </html>
